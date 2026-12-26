@@ -2,7 +2,7 @@ import { getChannel } from "./rabbitmq.js";
 export const publishPaymentSuccess=async(payload:{
     orderId:string;
     paymentId:string;
-    provider:"razorpay"|"stripe";
+    provider:"razorpay"|"stripe"|"demo";
 })=>{
     const channel=getChannel();
     channel.sendToQueue(

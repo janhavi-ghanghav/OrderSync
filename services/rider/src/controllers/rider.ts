@@ -151,12 +151,14 @@ export const updateOrderStatus = TryCatch(async (req: AuthenticatedRequest, res)
     try {
         const { data } = await axios.put(
             `${process.env.RESTAURANT_SERVICE}/api/order/update/status/rider`,
-            { orderId },
+            { orderId, riderId: rider._id.toString() },
             { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY } }
         );
         res.json({ message: data.message });
-    } catch {
-        res.status(500).json({ message: "Internal server error" });
+    } catch (error: any) {
+      res
+        .status(error.response?.status ?? 500)
+        .json({ message: error.response?.data?.message ?? "Internal server error" });
     }
 });
 

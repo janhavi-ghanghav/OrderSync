@@ -117,7 +117,7 @@ export const fetchOrderForPayment = TryCatch(async (req, res) => {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: "Order not found" });
     if (order.paymentStatus !== "pending") return res.status(400).json({ message: "Order already paid" });
-    res.json({ orderId: order._id, amount: order.totalAmount, currency: "INR" });
+    res.json({ orderId: order._id, userId: order.userId, amount: order.totalAmount, currency: "INR" });
 });
 
 export const fetchRestaurantOrders = TryCatch(async (req: AuthenticatedRequest, res) => {
@@ -126,7 +126,12 @@ export const fetchRestaurantOrders = TryCatch(async (req: AuthenticatedRequest, 
     if (!user) return res.status(401).json({ message: "Unauthorized" });
     if (!restaurantId) return res.status(400).json({ message: "Restaurant ID is required" });
 
-    const limit = req.query.limit ? Number(req.query.limit) : 0;
+  const ownsRestaurant = await Restaurant.exists({ _id: restaurantId, ownerId: user._id });
+  if (!ownsRestaurant) {
+    return res.status(403).json({ message: "Not authorised to view these orders" });
+  }
+
+  const limit = req.query.limit ? Number(req.query.limit) : 0;
     const orders = await Order.find({ restaurantId, paymentStatus: "paid" })
         .sort({ createdAt: -1 })
         .limit(limit);
@@ -242,9 +247,12 @@ export const getCurrentOrderForRider = TryCatch(async (req, res) => {
 
 // Route already protected by internalAuth middleware.
 export const updateOrderStatusRider = TryCatch(async (req, res) => {
-    const { orderId } = req.body;
+    const { orderId, riderId } = req.body;
     const order = await Order.findById(orderId);
     if (!order) return res.status(404).json({ message: "Order not found" });
+    if (!riderId || order.riderId !== riderId) {
+      return res.status(403).json({ message: "This order is not assigned to you" });
+    }
 
     if (order.status === "rider_assigned") {
         order.status = "picked_up";
