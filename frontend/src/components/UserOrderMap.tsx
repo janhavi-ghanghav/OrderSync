@@ -10,6 +10,7 @@ declare module "leaflet"{
         function osrmv1(options?:any):any;
     }
 } 
+
 const riderIcon=new L.DivIcon({
     html:"🛵",
     iconSize:[30,30],
