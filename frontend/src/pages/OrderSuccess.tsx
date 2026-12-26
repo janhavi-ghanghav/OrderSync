@@ -41,7 +41,7 @@ const OrderSuccess = () => {
   if (verifying) {
     return (
       <div className="flex h-[60vh] items-center justify-center gap-3">
-        <BiLoader className="animate-spin text-[#E23744]" size={28} />
+        <BiLoader className="animate-spin text-brand" size={28} />
         <p className="text-gray-500">Verifying your payment...</p>
       </div>
     );
@@ -68,7 +68,7 @@ const OrderSuccess = () => {
         )}
         <div className="space-y-2 pt-2">
           <button
-            className="flex w-full items-center justify-center gap-2 bg-[#e23744] py-3 px-4 text-sm text-white font-semibold rounded-lg hover:bg-[#d32f3a]"
+            className="flex w-full items-center justify-center gap-2 bg-brand py-3 px-4 text-sm text-white font-semibold rounded-lg hover:bg-brand"
             onClick={() => navigate("/orders")}
           >
             View My Orders <BsArrowRight size={16} />

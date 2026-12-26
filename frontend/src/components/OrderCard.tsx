@@ -92,7 +92,7 @@ const OrderCard = ({order, onStatusUpdate}:props) => {
                     key={status}
                     disabled={loading}
                     onClick={()=>updateStatus(status)}
-                    className="rounded-lg bg-[#e23744] px-3 py-1 text-xs text-white hover:bg-[#d32f3a] disabled:opacity-50"
+                    className="rounded-lg bg-brand px-3 py-1 text-xs text-white hover:bg-brand-dark disabled:opacity-50"
                     >Mark as {status.replaceAll("_"," ")}</button>
                 ))
             }
@@ -100,7 +100,7 @@ const OrderCard = ({order, onStatusUpdate}:props) => {
     )}
         {order.status==="ready_for_rider" && retryVisible &&(
             <div className="pt-2">
-                <button className="w-full rounded-lg border border-[#e23744] py-2 text-xs font-semibold text[#e23744] hover:bg-red-50 diabled:opacity-50" 
+                <button className="w-full rounded-lg border border-brand py-2 text-xs font-semibold text-brand hover:bg-red-50 diabled:opacity-50" 
                 onClick={()=>
                     updateStatus("ready_for_rider")
                 }

@@ -1,3 +1,4 @@
+import { confirmDialog } from '../components/confirmDialog';
 import {
 MapContainer,
 TileLayer,
@@ -161,7 +162,7 @@ setAdding(false);
 };
 // 🗑 Delete address
 const deleteAddress = async (id: string) => {
-if (!window.confirm("Delete this address?")) return;
+if (!(await confirmDialog("Delete this address?", "Delete"))) return;
 try {
 setDeletingId(id);
 await axios.delete(`${restaurantService}/api/address/${id}`, {
@@ -221,7 +222,7 @@ disabled={adding}
 onClick={addAddress}
 className="flex items-center justify-center gap-2 rounded-lg
 
-bg-[#E23744] px-4 py-3 text-white hover:bg-[#d32f3a] disabled:opacity-
+bg-brand px-4 py-3 text-white hover:bg-brand-dark disabled:opacity-
 50"
 
 >
@@ -272,4 +273,3 @@ disabled:opacity-50"
 };
 
 export default AddAddressPage;
-

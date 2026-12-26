@@ -99,7 +99,7 @@ const AddRestaurant = ({ fetchMyRestaurant }: Props) => {
         </div>
 
         <button
-          className="w-full rounded-lg py-3 text-sm font-semibold text-white bg-[#e23744] disabled:opacity-60"
+          className="w-full rounded-lg py-3 text-sm font-semibold text-white bg-brand disabled:opacity-60"
           disabled={submitting || loadingLocation || !location}
           onClick={handleSubmit}
         >

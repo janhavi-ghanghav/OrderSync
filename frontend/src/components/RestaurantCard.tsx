@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 type props={
   id:string;
   image:string;
@@ -7,14 +7,12 @@ type props={
   isOpen:boolean;
 }
 const RestaurantCard = ({ id, image, name, distance, isOpen }: props) => {
-  const navigate=useNavigate();
   return (
-    <div className ={`cursor-pointer overflow-hidden rounded-xl bg-white shadow-sm transition hover:shadow-md ${!isOpen ? "opacity-80":""}`}
-    onClick={()=>navigate(`/restaurants/${id}`)}>
+    <Link to={`/restaurants/${id}`} className={`block overflow-hidden rounded-xl bg-white shadow-sm transition hover:shadow-md ${!isOpen ? "opacity-80":""}`}>
       <div className="relative h-40 w-full overflow-hidden">
         <img 
         src={image}
-        alt=""
+        alt={name}
         className={`h-full w-full object-cover transition duration-300 hover:scale-105 ${
           !isOpen ? "grayscale":""
         }`}
@@ -29,7 +27,7 @@ const RestaurantCard = ({ id, image, name, distance, isOpen }: props) => {
         <h3 className="truncate text-base font-semibold text-gray-800">{name}</h3>
         <p className="text-sm text-gray-500">{distance} KM away</p>
       </div>
-      </div>
+    </Link>
    );
 };
 

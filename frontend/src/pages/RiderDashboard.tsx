@@ -221,7 +221,7 @@ const RiderDashboard = () => {
                     />
                 </label>
                 <button
-                    className="w-full rounded-lg py-3 text-sm font-semibold text-white bg-[#e23744] disabled:opacity-60"
+                    className="w-full rounded-lg py-3 text-sm font-semibold text-white bg-brand disabled:opacity-60"
                     disabled={submitting}
                     onClick={handleSubmit}
                 >
@@ -256,7 +256,7 @@ const RiderDashboard = () => {
                             onClick={toggleAvailability}
                             disabled={toggling}
                             className={`w-full py-2 rounded-lg text-white font-semibold ${
-                                toggling ? "bg-gray-400" : profile.isAvailable ? "bg-gray-600" : "bg-[#e23744]"
+                                toggling ? "bg-gray-400" : profile.isAvailable ? "bg-gray-600" : "bg-brand"
                             }`}
                         >
                             {toggling ? "Updating..." : profile.isAvailable ? "Go Offline" : "Go Online"}
