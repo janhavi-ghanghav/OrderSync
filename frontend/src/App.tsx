@@ -30,16 +30,19 @@ return (
     <BrowserRouter>
         <Navbar />
         <Routes>
+            {/* Open to everyone, so visitors can browse before signing in */}
+            <Route path="/" element={
+                user && !user.role ? <Navigate to="/select-role" replace /> :
+                user?.role === "seller" ? <Navigate to="/restaurant" replace /> :
+                user?.role === "rider"  ? <Navigate to="/rider" replace /> :
+                user?.role === "admin"  ? <Navigate to="/admin-panel" replace /> :
+                <Home />
+            } />
+            <Route path="/restaurants/:id" element={<RestaurantPage />} />
             <Route element={<PublicRoute />}>
                 <Route path="/login" element={<Login />} />
             </Route>
             <Route element={<ProtectedRoute />}>
-                <Route path="/" element={
-                    user?.role === "seller" ? <Navigate to="/restaurant" replace /> :
-                    user?.role === "rider"  ? <Navigate to="/rider" replace /> :
-                    user?.role === "admin"  ? <Navigate to="/admin-panel" replace /> :
-                    <Home />
-                } />
                 <Route path="/restaurant" element={<Restaurant />} />
                 <Route path="/rider" element={<RiderDashboard />} />
                 <Route path="/admin-panel" element={<Admin />} />
@@ -49,7 +52,6 @@ return (
                 <Route path="/order/:id" element={<OrderPage />} />
                 <Route path="/ordersuccess" element={<OrderSuccess />} />
                 <Route path="/checkout" element={<CheckoutPage />} />
-                <Route path="/restaurants/:id" element={<RestaurantPage />} />
                 <Route path="/cart" element={<Cart />} />
                 <Route path="/select-role" element={<SelectRole />} />
                 <Route path="/account" element={<Account />} />

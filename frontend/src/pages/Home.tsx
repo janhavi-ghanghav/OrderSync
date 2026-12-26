@@ -6,69 +6,75 @@ import { restaurantService } from "../main";
 import axios from "axios";
 import RestaurantCard from "../components/RestaurantCard";
 
+// The seeded demo restaurants are in Pune
+const DEMO_LOCATION = { latitude: 18.5204, longitude: 73.8567 };
+
 const Home = () => {
-  const { location, loadingLocation } = useAppData();
+  const { location } = useAppData();
   const [searchParams] = useSearchParams();
   const search = searchParams.get("search") || "";
   const [restaurants, setRestaurants] = useState<IRestaurant[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const fetchRestaurants = async () => {
-    if (!location?.latitude || !location?.longitude) return;
-    try {
-      setLoading(true);
-      const { data } = await axios.get(`${restaurantService}/api/restaurants/all`, {
-        params: {
-          latitude: location.latitude,
-          longitude: location.longitude,
-          search,
-        },
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-      setRestaurants(data.restaurants ?? []);
-    } catch (error) {
-      console.error("Error fetching restaurants:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [isDemoArea, setIsDemoArea] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    fetchRestaurants();
+    // Ignore responses from an older search or location
+    let cancelled = false;
+
+    const fetchNear = async (coords: { latitude: number; longitude: number }) => {
+      const { data } = await axios.get(`${restaurantService}/api/restaurants/all`, {
+        params: { latitude: coords.latitude, longitude: coords.longitude, search },
+      });
+      return (data.restaurants ?? []) as IRestaurant[];
+    };
+
+    const load = async () => {
+      try {
+        let list = location ? await fetchNear(location) : [];
+        const useDemo = list.length === 0;
+        if (useDemo) list = await fetchNear(DEMO_LOCATION);
+        if (cancelled) return;
+        setRestaurants(list);
+        setIsDemoArea(useDemo);
+        setFailed(false);
+      } catch (error) {
+        console.error("Error fetching restaurants:", error);
+        if (!cancelled) setFailed(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    load();
+    return () => { cancelled = true; };
   }, [location, search]);
-
-  // FIX: split into three distinct states so a permission denial doesn't
-  // show an infinite "Finding restaurants..." spinner.
-  if (loadingLocation) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <p className="text-gray-500">Finding restaurants near you...</p>
-      </div>
-    );
-  }
-
-  if (!location) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <p className="text-gray-500">
-          Please enable location access to see nearby restaurants.
-        </p>
-      </div>
-    );
-  }
 
   if (loading) {
     return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <p className="text-gray-500">Loading restaurants...</p>
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-4 px-4 py-6 sm:grid-cols-3 md:grid-cols-4">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="h-56 animate-pulse rounded-xl bg-gray-200" />
+        ))}
       </div>
+    );
+  }
+
+  if (failed) {
+    return (
+      <p className="mt-24 text-center text-gray-500">
+        Couldn't load restaurants. The server may be waking up, so refresh in a moment.
+      </p>
     );
   }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
+      {isDemoArea && restaurants.length > 0 && (
+        <p className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-gray-700">
+          Showing demo restaurants in Pune.
+        </p>
+      )}
       {restaurants.length > 0 ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           {restaurants.map((res) => (
@@ -83,7 +89,7 @@ const Home = () => {
           ))}
         </div>
       ) : (
-        <p className="text-gray-500 text-center">No restaurants found near you.</p>
+        <p className="text-center text-gray-500">No restaurants match your search.</p>
       )}
     </div>
   );

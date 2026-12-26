@@ -148,7 +148,8 @@ export const getNearbyRestaurant = TryCatch(async (req, res) => {
   }
   const query: any = { isVerified: true };
   if (search && typeof search === "string") {
-    query.name = { $regex: search, $options: "i" };
+    // Escape regex characters, since this input now comes from anonymous visitors
+    query.name = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
   }
   const restaurants = await Restaurant.aggregate([
     {
@@ -169,6 +170,7 @@ export const getNearbyRestaurant = TryCatch(async (req, res) => {
         distance: 1,
       },
     },
+    { $project: { ownerId: 0, phone: 0 } },
     {
       $addFields: {
         distanceKm: {
@@ -185,6 +187,6 @@ export const getNearbyRestaurant = TryCatch(async (req, res) => {
 });
 
 export const fetchSingleRestaurant = TryCatch(async (req, res) => {
-  const restaurant = await Restaurant.findById(req.params.id);
+  const restaurant = await Restaurant.findById(req.params.id).select("-ownerId -phone");
   res.json(restaurant);
 });

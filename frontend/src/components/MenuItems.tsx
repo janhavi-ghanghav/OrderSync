@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import type{IMenuItem} from "../types";
 import { BiTrash} from "react-icons/bi";
 import { VscLoading } from "react-icons/vsc";
@@ -49,8 +50,15 @@ const MenuItems = ({items, onItemDeleted, isSeller}:MenuItemsProps) => {
       toast.error("Failed to toggle availability.");
     }
   };
-  const {fetchCart}=useAppData();
+  const {fetchCart, isAuth}=useAppData();
+    const navigate=useNavigate();
+    const {pathname}=useLocation();
   const addToCart=async(restaurantId:string, itemId:string)=>{
+        if(!isAuth){
+            toast("Sign in to add items to your cart");
+            navigate("/login",{state:{from:pathname}});
+            return;
+        }
     try{
       setLoadingItemId(itemId);
       const {data}=await axios.post(`${restaurantService}/api/cart/add`,
