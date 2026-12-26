@@ -58,6 +58,9 @@ const CheckoutPage = () => {
   const platformFee = 7;
   const grandTotal = subTotal + deliveryFee + platformFee;
 
+  const authConfig = () => ({
+  headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+});
   const createOrder = async (paymentMethod: "razorpay" | "stripe") => {
     if (!selectedAddressId) {
       toast.error("Please select a delivery address");
@@ -106,7 +109,7 @@ const CheckoutPage = () => {
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
               orderId,
-            });
+            }, authConfig());
             toast.success("Payment successful!");
             navigate("/paymentsuccess/" + response.razorpay_payment_id);
           } catch (error) {
@@ -131,7 +134,7 @@ const CheckoutPage = () => {
       if (!order) { setLoadingStripe(false); return; }
 
       const { orderId } = order;
-      const { data } = await axios.post(`${utilsService}/api/payment/stripe/create`, { orderId });
+      const { data } = await axios.post(`${utilsService}/api/payment/stripe/create`, { orderId }, authConfig());
       if (data.url) {
         window.location.href = data.url;
       } else {

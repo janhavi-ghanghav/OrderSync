@@ -11,19 +11,13 @@ const Navbar = () => {
   const isHomePage = currLocation.pathname === '/';
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get("search") || "");
-
-  useEffect(() => {
-    // ✅ Added 400ms debounce delay — was missing before (fired at 0ms = no debounce)
-    const timer = setTimeout(() => {
-      if (search) {
-        setSearchParams({ search });
-      } else {
-        setSearchParams({});
-      }
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [search]);
-
+useEffect(() => {
+  if (!isHomePage) return;
+  const timer = setTimeout(() => {
+    setSearchParams(search ? { search } : {});
+  }, 400);
+  return () => clearTimeout(timer);
+}, [search, isHomePage]);
   return (
     <div className="w-full bg-white shadow-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">

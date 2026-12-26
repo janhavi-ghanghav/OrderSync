@@ -20,7 +20,7 @@ const OrderSuccess = () => {
   useEffect(() => {
     const verifyPayment = async () => {
       try {
-        await axios.post(`${utilsService}/api/payment/stripe/verify`, { sessionId });
+        await axios.post(`${utilsService}/api/payment/stripe/verify`, { sessionId }, {headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }});
         await fetchCart();
         setVerified(true);
       } catch (error) {
