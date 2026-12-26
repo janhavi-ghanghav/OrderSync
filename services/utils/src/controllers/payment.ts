@@ -19,7 +19,9 @@ export const createRazorpayOrder = async (req: Request, res: Response) => {
   const razorpayOrder = await getRazorpay().orders.create({
     amount: data.amount * 100,
     currency: "INR",
-    receipt: "orderId",
+    receipt: String(orderId),
+    // Binds this Razorpay order to our order; checked again during verification
+    notes: { orderId: String(orderId) },
   });
   res.json({ razorpayOrderId: razorpayOrder.id, key: process.env.RAZORPAY_KEY_ID });
 };
@@ -30,6 +32,12 @@ export const verifyRazorpayPayment = async (req: Request, res: Response) => {
   if (!isValid) {
     return res.status(400).json({ message: "Payment Verification failed" });
   }
+  // A valid signature only proves the payment is real, not which order it paid for
+  const razorpayOrder = await getRazorpay().orders.fetch(razorpay_order_id);
+  if (razorpayOrder.notes?.orderId !== orderId) {
+    return res.status(400).json({ message: "Payment does not belong to this order" });
+  }
+
   await publishPaymentSuccess({
     orderId,
     paymentId: razorpay_payment_id,
@@ -67,6 +75,22 @@ export const payWithStripe = async (req: Request, res: Response) => {
     res.status(500).json({ message: "Stripe payment failed." });
   }
 };
+export const demoPayment = async (req: Request, res: Response) => {
+  // Fake payments are off unless explicitly enabled for a portfolio deployment
+  if (process.env.DEMO_PAYMENTS !== "true") {
+    return res.status(404).json({ message: "Demo payments are disabled" });
+  }
+  const { orderId } = req.body;
+  const { data } = await axios.get(
+    `${process.env.RESTAURANT_SERVICE}/api/order/payment/${orderId}`,
+    { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY } }
+  );
+  if (data.userId !== (req as any).user._id) {
+    return res.status(403).json({ message: "Not your order" });
+  }
+  await publishPaymentSuccess({ orderId, paymentId: `demo_${Date.now()}`, provider: "demo" });
+  res.json({ message: "Order placed" });
+};
 
 export const verifyStripe = async (req: Request, res: Response) => {
   const { sessionId } = req.body;
@@ -74,6 +98,9 @@ export const verifyStripe = async (req: Request, res: Response) => {
     const session = await getStripe().checkout.sessions.retrieve(sessionId);
     if (!session) {
       return res.status(404).json({ message: "Payment Verification Failed" });
+    }
+    if (session.payment_status !== "paid") {
+      return res.status(402).json({ message: "Payment not completed" });
     }
     const orderId = session.metadata?.orderId;
     if (!orderId) {
