@@ -22,18 +22,20 @@ const Home = () => {
     // Ignore responses from an older search or location
     let cancelled = false;
 
-    const fetchNear = async (coords: { latitude: number; longitude: number }) => {
+    const fetchNear = async (coords: { latitude: number; longitude: number }, term: string) => {
       const { data } = await axios.get(`${restaurantService}/api/restaurants/all`, {
-        params: { latitude: coords.latitude, longitude: coords.longitude, search },
+        params: { latitude: coords.latitude, longitude: coords.longitude, search: term },
       });
       return (data.restaurants ?? []) as IRestaurant[];
     };
 
     const load = async () => {
       try {
-        let list = location ? await fetchNear(location) : [];
-        const useDemo = list.length === 0;
-        if (useDemo) list = await fetchNear(DEMO_LOCATION);
+        // Choose the area first (ignoring the search), then search inside it
+        const nearby = location ? await fetchNear(location, "") : [];
+        const useDemo = nearby.length === 0;
+        const area = location && !useDemo ? location : DEMO_LOCATION;
+        const list = !useDemo && !search ? nearby : await fetchNear(area, search);
         if (cancelled) return;
         setRestaurants(list);
         setIsDemoArea(useDemo);

@@ -17,6 +17,8 @@ if (!process.env.MONGO_URI) { console.error("FATAL: MONGO_URI missing"); process
 if (!process.env.JWT_SEC)   { console.error("FATAL: JWT_SEC missing");   process.exit(1); }
 
 const app = express();
+// Behind Render's proxy: rate limit by the visitor's IP, not the proxy's
+app.set("trust proxy", 1);
 app.use(cors());
 app.use(express.json());
 app.get("/health", (_req, res) => res.json({ status: "ok", service: "restaurant", ts: Date.now() }));
