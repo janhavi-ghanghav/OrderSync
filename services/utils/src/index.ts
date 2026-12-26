@@ -4,6 +4,8 @@ import rateLimit from 'express-rate-limit';
 import "dotenv/config";
 
 const app = express();
+// Behind Render's proxy: rate limit by the visitor's IP, not the proxy's
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "50mb" }));
 app.get("/health", (_req, res) => res.json({ status: "ok", service: "utils", ts: Date.now() }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));

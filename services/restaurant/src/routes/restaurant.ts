@@ -7,7 +7,7 @@ import uploadFile from "../middlewares/multer.js";
     router.get("/my", isAuth, isSeller, fetchMyRestaurant);
     router.put("/status", isAuth, isSeller, updateStatusRestaurant);
     router.put("/edit", isAuth, isSeller, updateRestaurant);
-    router.get("/all",isAuth,getNearbyRestaurant);
-    router.get("/:id", isAuth, fetchSingleRestaurant);
+    router.get("/all", getNearbyRestaurant); // public
+    router.get("/:id", fetchSingleRestaurant); // public
 
 export default router;
