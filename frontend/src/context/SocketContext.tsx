@@ -41,7 +41,6 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
             auth: (cb) => cb({ token: localStorage.getItem("token") }),
             transports: ["websocket"],
             reconnection: true,
-            reconnectionAttempts: 5,
             reconnectionDelay: 2000,
         });
 

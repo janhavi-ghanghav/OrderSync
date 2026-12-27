@@ -5,6 +5,7 @@ import axios from "axios";
 import { restaurantService } from "../main";
 import OrderCard from "./OrderCard";
 import { useSocket } from "../context/SocketContext";
+import { useLiveRefresh } from "../utils/useLiveRefresh";
 
 
 const ACTIVE_STATUSES=["placed","accepted", "preparing", "ready_for_rider","rider_assigned","picked_up"];
@@ -73,17 +74,8 @@ useEffect(()=>{
   }
 },[socket,audioUnlocked]);
 
-useEffect(()=>{
-  if(!socket)return;
-  const onUpdateOrder=()=>{
-    fetchOrders()
-  }
-  socket.on("order:rider_assigned",onUpdateOrder)
-  return()=>{
-      socket.off("order:rider_assigned",onUpdateOrder)
-
-  };
-},[socket]);
+// New orders, rider assigned, picked up and delivered
+useLiveRefresh(fetchOrders,["order:rider_assigned","order:update"]);
 if(loading){
   return <p className="tet-gray-500">Loading Orders</p>
 }

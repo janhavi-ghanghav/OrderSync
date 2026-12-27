@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useSocket } from "../context/SocketContext";
+import { useLiveRefresh } from "../utils/useLiveRefresh";
 import type { IOrder } from "../types";
 import axios from "axios";
 import { restaurantService } from "../main";
@@ -39,18 +40,8 @@ const OrderPage = () => {
         fetchOrder();
     }, [id]);
 
-    useEffect(() => {
-        if (!socket) return;
-        const onOrderUpdate = () => {
-            fetchOrder();
-        };
-        socket.on("order:update", onOrderUpdate);
-        socket.on("order:rider_assigned", onOrderUpdate);
-        return () => {
-            socket.off("order:update", onOrderUpdate);
-            socket.off("order:rider_assigned", onOrderUpdate);
-        };
-    }, [socket]);
+    const finished = order?.status === "delivered" || order?.status === "cancelled";
+    useLiveRefresh(fetchOrder, ["order:update", "order:rider_assigned"], !finished);
 
     useEffect(() => {
         if (!socket) return;

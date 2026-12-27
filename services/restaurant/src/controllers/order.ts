@@ -26,12 +26,16 @@ const getDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number): 
     return +(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(2);
 };
 
-const emitToRealtime = async (event: string, room: string, payload: object) => {
-    await axios.post(
-        `${process.env.REALTIME_SERVICE}/api/v1/internal/emit`,
-        { event, room, payload },
-        { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY } }
-    );
+// Live updates are best-effort: the order is already saved, so a sleeping or
+// failing realtime service must not fail or delay the request. Screens also poll.
+const emitToRealtime = (event: string, room: string, payload: object) => {
+    axios
+        .post(
+            `${process.env.REALTIME_SERVICE}/api/v1/internal/emit`,
+            { event, room, payload },
+            { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY }, timeout: 60_000 }
+        )
+        .catch((error) => console.warn(`Live update "${event}" failed:`, error.message));
 };
 
 // ─── Controllers ─────────────────────────────────────────────────────────────
@@ -190,7 +194,7 @@ export const updateOrderStatus = TryCatch(async (req: AuthenticatedRequest, res)
         return res.status(409).json({ message: `Order can't be moved from ${order.status} to ${status}` });
     }
 
-    await emitToRealtime("order:update", `user:${order.userId}`, {
+    emitToRealtime("order:update", `user:${order.userId}`, {
         orderId: order._id,
         status,
     });
@@ -254,8 +258,8 @@ export const assignRiderToOrder = TryCatch(async (req, res) => {
         return res.status(400).json({ message: "Order is no longer available" });
     }
 
-    await emitToRealtime("order:rider_assigned", `user:${order.userId}`, { order: orderUpdated });
-    await emitToRealtime("order:rider_assigned", `restaurant:${order.restaurantId}`, { order: orderUpdated });
+    emitToRealtime("order:rider_assigned", `user:${order.userId}`, { order: orderUpdated });
+    emitToRealtime("order:rider_assigned", `restaurant:${order.restaurantId}`, { order: orderUpdated });
 
     res.json({ message: "Rider assigned successfully", success: true, order: orderUpdated });
 });
@@ -315,16 +319,16 @@ export const updateOrderStatusRider = TryCatch(async (req, res) => {
     if (order.status === "rider_assigned") {
         order.status = "picked_up";
         await order.save();
-        await emitToRealtime("order:update", `restaurant:${order.restaurantId}`, order);
-        await emitToRealtime("order:update", `user:${order.userId}`, { order });
+        emitToRealtime("order:update", `restaurant:${order.restaurantId}`, order);
+        emitToRealtime("order:update", `user:${order.userId}`, { order });
         return res.json({ message: "Order picked up — heading to customer" });
     }
 
     if (order.status === "picked_up") {
         order.status = "delivered";
         await order.save();
-        await emitToRealtime("order:update", `restaurant:${order.restaurantId}`, order);
-        await emitToRealtime("order:update", `user:${order.userId}`, { order });
+        emitToRealtime("order:update", `restaurant:${order.restaurantId}`, order);
+        emitToRealtime("order:update", `user:${order.userId}`, { order });
 
         try {
             await axios.patch(
