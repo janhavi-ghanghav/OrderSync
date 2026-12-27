@@ -45,7 +45,7 @@ const SelectRole = () => {
               onClick={() => setRole(r)}
               className={`w-full rounded-xl border px-4 py-3 text-sm font-medium capitalize transition ${
                 role === r
-                  ? "border-[#E23744] bg-[#E23744] text-white"
+                  ? "border-brand bg-brand text-white"
                   : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
@@ -58,7 +58,7 @@ const SelectRole = () => {
           onClick={addRole}
           className={`w-full rounded-xl px-4 py-3 text-sm font-semibold transition ${
             role
-              ? "border-[#E23744] bg-[#E23744] text-white hover:bg-[#d32f3a]"
+              ? "border-brand bg-brand text-white hover:bg-brand"
               : "bg-gray-300 text-gray-400 cursor-not-allowed"
           }`}
         >

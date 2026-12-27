@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
+import { useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom"
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import ProtectedRoute from './components/protectedRoute';
@@ -20,6 +21,19 @@ import RiderDashboard from "./pages/RiderDashboard";
 import Admin from "./pages/Admin";
 
 
+const TITLES: Record<string, string> = {
+  "": "Restaurants", restaurants: "Menu", login: "Sign in", cart: "Cart", checkout: "Checkout",
+  orders: "Your orders", order: "Order status", account: "Account", address: "Addresses",
+  restaurant: "Restaurant dashboard", rider: "Rider dashboard", "admin-panel": "Admin",
+  "select-role": "Choose a role", paymentsuccess: "Payment successful", ordersuccess: "Order placed",
+};
+
+const PageTitle = () => {
+  const page = TITLES[useLocation().pathname.split("/")[1]];
+  useEffect(() => { document.title = page ? `${page} | OrderSync` : "OrderSync"; }, [page]);
+  return null;
+};
+
 const App = () => {
   const { user,loading } = useAppData();
   if(loading){
@@ -28,6 +42,7 @@ const App = () => {
   // CHANGE the entire return to wrap everything in BrowserRouter first:
 return (
     <BrowserRouter>
+        <PageTitle />
         <Navbar />
         <Routes>
             {/* Open to everyone, so visitors can browse before signing in */}

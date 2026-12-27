@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { confirmDialog } from '../components/confirmDialog';
 import { useState } from 'react'
 import { useAppData } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
@@ -17,8 +19,10 @@ const Cart = () => {
 
   if (!cart || cart.length === 0) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <p className="text-gray-500 text-lg">Your Cart is Empty</p>
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 text-center">
+        <h1 className="text-2xl font-bold">Your cart is empty</h1>
+        <p className="text-sm text-gray-500">Add a dish and it will show up here.</p>
+        <Link to="/" className="rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-white">Browse restaurants</Link>
       </div>
     );
   }
@@ -61,8 +65,7 @@ const Cart = () => {
   };
 
   const clearCart = async () => {
-    const confirmClear = window.confirm('Are you sure you want to clear the cart?');
-    if (!confirmClear) return;
+    if (!(await confirmDialog("Clear your cart?", "Clear cart"))) return;
     try {
       setClearingCart(true);
       await axios.delete(
@@ -80,11 +83,16 @@ const Cart = () => {
   const checkout = () => { navigate('/checkout'); };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 space-y-6">
+    <div className="mx-auto max-w-3xl px-4 pt-6 pb-24 sm:pb-6 space-y-4">
       <div className="rounded-xl bg-white p-4 shadow-sm">
-        <h2 className="text-xl font-semibold">{restaurant.name}</h2>
+        <h1 className="text-2xl font-bold">{restaurant.name}</h1>
         <p className="text-gray-500 text-sm">{restaurant.autoLocation.formattedAddress}</p>
       </div>
+      {restaurant.isOpen && (
+        <button onClick={checkout} className="fixed inset-x-4 bottom-4 z-20 flex justify-between rounded-lg bg-brand px-4 py-3 font-semibold text-white shadow-lg sm:hidden">
+          <span>Checkout</span><span>₹{grandTotal}</span>
+        </button>
+      )}
       <div className="space-y-4">
         {cart.map((cartItem: ICart) => {
           const item = cartItem.itemId as IMenuItem;
@@ -94,20 +102,22 @@ const Cart = () => {
               <img src={item.image} alt="" className="h-20 w-20 object-cover rounded-md" />
               <div className="flex-1 px-2">
                 <h3 className="font-semibold">{item.name}</h3>
-                <p className="text-sm text-gray-500">₹{item.price * cartItem.quantity}</p>
+                <p className="text-sm text-gray-500">₹{item.price} each</p>
               </div>
               <div className="flex items-center gap-3">
                 <button
-                  className="rounded-full border p-2 hover:bg-gray-100 disabled:opacity-50"
+                  className="flex size-11 items-center justify-center rounded-full border hover:bg-gray-100 disabled:opacity-50"
                   disabled={isLoading}
+                  aria-label={`Remove one ${item.name}`}
                   onClick={() => decreaseQty(item._id)}
                 >
                   {isLoading ? <VscLoading size={16} className="animate-spin" /> : <BiMinus size={16} />}
                 </button>
                 <span className="font-medium">{cartItem.quantity}</span>
                 <button
-                  className="rounded-full border p-2 hover:bg-gray-100 disabled:opacity-50"
+                  className="flex size-11 items-center justify-center rounded-full border hover:bg-gray-100 disabled:opacity-50"
                   disabled={isLoading}
+                  aria-label={`Add one ${item.name}`}
                   onClick={() => increaseQty(item._id)}
                 >
                   {isLoading ? <VscLoading size={16} className="animate-spin" /> : <BiPlus size={16} />}
@@ -146,7 +156,7 @@ const Cart = () => {
         </div>
         <button
           onClick={checkout}
-          className={`mt-3 w-full rounded-lg bg-[#E23744] py-3 text-sm font-semibold text-white hover:bg-red-800 ${
+          className={`mt-3 w-full rounded-lg bg-brand py-3 text-sm font-semibold text-white hover:bg-brand-dark ${
             !restaurant.isOpen ? "opacity-50 cursor-not-allowed" : ""
           }`}
           disabled={!restaurant.isOpen}

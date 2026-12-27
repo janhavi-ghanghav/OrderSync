@@ -116,7 +116,7 @@ const CheckoutPage = () => {
             toast.error("Payment verification failed.");
           }
         },
-        theme: { color: "#E23744" },
+        theme: { color: "#d32f3a" },
       };
       const razorpay = new (window as any).Razorpay(options);
       razorpay.open();
@@ -167,7 +167,7 @@ const CheckoutPage = () => {
             <label
               key={add._id}
               className={`flex gap-3 border p-3 rounded-lg cursor-pointer transition mb-2 ${
-                selectedAddressId === add._id ? "border-[#e23744] bg-red-50" : "border-gray-300"
+                selectedAddressId === add._id ? "border-brand bg-red-50" : "border-gray-300"
               }`}
             >
               <input

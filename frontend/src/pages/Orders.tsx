@@ -6,6 +6,8 @@ import { useSocket } from "../context/SocketContext";
 
  
 import axios from "axios";
+import { EmptyState, Skeleton } from "../components/ui";
+import { statusLabel } from "../components/OrderTimeline";
 
 const ACTIVE_STATUSES=[
     "placed",
@@ -18,6 +20,7 @@ const ACTIVE_STATUSES=[
 const Orders=()=>{
     const [orders,setOrders]=useState<IOrder[]>([]);
     const [loading, setLoading]=useState(true)
+    const [failed, setFailed]=useState(false)
     const navigate=useNavigate()
     const {socket}=useSocket()
 
@@ -29,8 +32,10 @@ const Orders=()=>{
                 },
             });
             setOrders(data.orders || []);
+            setFailed(false);
         }catch(error){
-            console.log(error);
+            console.error(error);
+            setFailed(true);
         }finally{
             setLoading(false);
         }
@@ -51,25 +56,23 @@ const Orders=()=>{
         }
     },[socket]);
 
-    if(loading){
-        return <p className="text-center text-gray-500">Loading orders...</p>;
+    if(loading) return <Skeleton />;
+    if(failed && orders.length===0){
+        return <EmptyState title="Couldn't load your orders" hint="The server may be waking up." onRetry={fetchOrders} />;
     }
     if(orders.length===0){
-        return  (<div className="flex min-h-[60vh] items-center justify-center">
-            <p className="text-gray-500">No Orders Yet</p>
-        </div>
-        );
+        return <EmptyState title="No orders yet" hint="Your orders and their live status will show here." />;
     }
     const activeOrders=orders.filter((o)=> ACTIVE_STATUSES.includes(o.status));
     const completedOrders=orders.filter((o)=>!ACTIVE_STATUSES.includes(o.status));
 
 
     return(
-        <div className="mx-auto max-w-4xl px-4 py-6 space-y-6">
-             <h1 className="text-2xl font-bold">My Orders</h1>
+        <div className="mx-auto max-w-3xl px-4 py-6 space-y-6">
+             <h1 className="text-2xl font-bold">Your orders</h1>
             <section className="space-y-3">
-                <h2 className="text-lg font-semibold">Active Orders</h2>
-                {activeOrders.length===0 ? <p>No Active Orders yet</p>:activeOrders.map((order)=>(
+                <h2 className="text-lg font-semibold">Active orders</h2>
+                {activeOrders.length===0 ? <p>No Active orders yet</p>:activeOrders.map((order)=>(
                     <OrderRow key={order._id}
                     order={order}
                     onClick={()=>navigate(`/order/${order._id}`)}
@@ -77,8 +80,8 @@ const Orders=()=>{
                 ))}
             </section>
             <section className="space-y-3">
-                <h2 className="text-lg font-semibold">Completed Orders</h2>
-                {completedOrders.length===0 ? <p>No Completed Orders</p>:completedOrders.map((order)=>(
+                <h2 className="text-lg font-semibold">Past orders</h2>
+                {completedOrders.length===0 ? <p>No Past orders</p>:completedOrders.map((order)=>(
                     <OrderRow key={order._id}
                     order={order}
                     onClick={()=>navigate(`/order/${order._id}`)}
@@ -95,13 +98,17 @@ const Orders=()=>{
 const OrderRow=({order,onClick,}:{order:IOrder;
     onClick:()=>void;
 })=>{
-    return <div className="cursor-pointer rounded-xl bg-white p-4 shadow-sm hover:bg-gray-50"
-    onClick={onClick}>
-        <div className="flex justify-between items-center">
-            <p className="text-sm font-medium">Order #{order._id.slice(-6)}</p>
-            <span className="text-xs capitalize text-gray-500">{order.status}</span>
-        </div>
-    </div>
+    return <button type="button" onClick={onClick}
+        className="block w-full rounded-xl border border-gray-200 bg-white p-4 text-left hover:border-brand">
+        <span className="flex justify-between gap-3">
+            <span className="font-semibold">{order.restaurantName}</span>
+            <span className="font-semibold">₹{order.totalAmount}</span>
+        </span>
+        <span className="mt-1 block text-sm text-gray-500">
+            {order.items.map((i)=>`${i.quantity} × ${i.name}`).join(", ")}
+        </span>
+        <span className="mt-2 block text-sm text-brand">{statusLabel(order.status)}</span>
+    </button>
 }
 
 export default Orders;

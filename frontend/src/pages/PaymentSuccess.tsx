@@ -29,7 +29,7 @@ const PaymentSuccess = () => {
         )}
         <div className="space-y-2 pt-2">
           <button
-            className="flex w-full items-center justify-center gap-2 bg-[#e23744] py-3 px-4 text-sm text-white font-semibold rounded-lg"
+            className="flex w-full items-center justify-center gap-2 bg-brand py-3 px-4 text-sm text-white font-semibold rounded-lg"
             onClick={() => navigate("/")}
           >
             Continue Shopping <BsArrowRight size={16} />

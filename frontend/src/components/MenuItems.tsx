@@ -1,3 +1,4 @@
+import { confirmDialog } from './confirmDialog';
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type{IMenuItem} from "../types";
@@ -20,8 +21,7 @@ interface MenuItemsProps{
 const MenuItems = ({items, onItemDeleted, isSeller}:MenuItemsProps) => {
   const [loadingItemId, setLoadingItemId]=useState<string | null>(null);
   const handleDelete=async(itemId:string)=>{
-    const confirm =window.confirm("Are you sure you want to delete this item");
-    if(!confirm)return;
+    if (!(await confirmDialog("Delete this menu item?", "Delete"))) return;
     try{
      await axios.delete(`${restaurantService}/api/item/${itemId}`,{
         headers:{
@@ -112,7 +112,7 @@ const MenuItems = ({items, onItemDeleted, isSeller}:MenuItemsProps) => {
                   isSeller && (
                     <div className="flex gap-2">
                     <button
-                      onClick={() => toggleAvailability(item._id)} className="rounded-lg p-2 text-gray-600 hover:bg-gray-100">
+                      aria-label={`Toggle availability of ${item.name}`} onClick={() => toggleAvailability(item._id)} className="rounded-lg p-2 text-gray-600 hover:bg-gray-100">
                       {item.isAvailable ? (
                         <BsEye size={18} />
                       ) : (
@@ -121,6 +121,7 @@ const MenuItems = ({items, onItemDeleted, isSeller}:MenuItemsProps) => {
                     </button>
 
                     <button
+                      aria-label={`Delete ${item.name}`}
                       onClick={() => handleDelete(item._id)}
                       className="rounded-lg p-2 text-red-500 hover:bg-red-50"
                     >
@@ -131,6 +132,7 @@ const MenuItems = ({items, onItemDeleted, isSeller}:MenuItemsProps) => {
                 {!isSeller && (
                 <button
                    disabled={!item.isAvailable || isLoading}
+                    aria-label={`Add ${item.name} to cart`}
                     onClick={()=>addToCart(item.restaurantId, item._id)}
                     className={`flex items-center justify-center rounded-lg p-2 ${!item.isAvailable || isLoading
                       ? "cursor-not-allowed text-gray-400"
