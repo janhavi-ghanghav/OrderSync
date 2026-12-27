@@ -34,6 +34,8 @@ const orderLimiter = rateLimit({
 const standardLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
+  // Service-to-service calls (e.g. rider location updates) are authenticated by key, so don't throttle them
+  skip: (req) => !!process.env.INTERNAL_SERVICE_KEY && req.headers["x-internal-key"] === process.env.INTERNAL_SERVICE_KEY,
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: "Too many requests, please try again shortly." },

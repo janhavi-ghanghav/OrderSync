@@ -37,7 +37,8 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
         if (socketRef.current?.connected) return;
 
         const newSocket = io(realtimeService, {
-            auth: { token: localStorage.getItem("token") },
+            // Read on every (re)connect, so a refreshed token is picked up
+            auth: (cb) => cb({ token: localStorage.getItem("token") }),
             transports: ["websocket"],
             reconnection: true,
             reconnectionAttempts: 5,
