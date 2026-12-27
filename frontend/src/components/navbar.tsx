@@ -6,7 +6,8 @@ import { BiMapPin } from 'react-icons/bi';
 
 
 const Navbar = () => {
-  const { isAuth, city,quantity } = useAppData();
+  const { isAuth, user, city,quantity } = useAppData();
+  const showCart = !isAuth || user?.role === "customer";
   const currLocation = useLocation();
   const isHomePage = currLocation.pathname === '/';
   const [searchParams, setSearchParams] = useSearchParams();
@@ -29,12 +30,14 @@ useEffect(() => {
         </Link>
 
         <div className="flex items-center gap-4">
-          <Link to={"/cart"} aria-label={`Cart, ${quantity} items`} className="relative">
-            <CgShoppingCart className="h-6 w-6 text-brand" />
-            <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">
-              {quantity}
-            </span>
-          </Link>
+          {showCart && (
+            <Link to={"/cart"} aria-label={`Cart, ${quantity} items`} className="relative">
+              <CgShoppingCart className="h-6 w-6 text-brand" />
+              <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">
+                {quantity}
+              </span>
+            </Link>
+          )}
           {isAuth ? (
             <Link to="/account" className="font-medium text-brand">
               Account
