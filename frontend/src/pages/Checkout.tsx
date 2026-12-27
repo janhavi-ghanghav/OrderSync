@@ -102,6 +102,7 @@ const CheckoutPage = () => {
         name: "OrderSync",
         description: "Order Payment",
         order_id: razorpayOrderId,
+        timeout: 600, // seconds; closes checkout before the unpaid order expires
         handler: async (response: any) => {
           try {
             await axios.post(`${utilsService}/api/payment/verify`, {

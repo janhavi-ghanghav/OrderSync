@@ -81,7 +81,7 @@ export const createOrder = TryCatch(async (req: AuthenticatedRequest, res) => {
     const platformFee = 7;
     const totalAmount = subtotal + deliveryFee + platformFee;
     const riderAmount = Math.ceil(distance) * 17;
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
     const [longitude, latitude] = address.location.coordinates;
 
     const order = await Order.create({
