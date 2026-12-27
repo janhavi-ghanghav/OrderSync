@@ -107,7 +107,7 @@ export const acceptOrder = TryCatch(async (req: AuthenticatedRequest, res) => {
                 orderId,
                 riderId: rider._id.toString(),
                 riderUserId: rider.userId,
-                riderName: rider.phoneNumber,
+                riderName: req.user?.name || "Delivery partner",
                 riderPhone: rider.phoneNumber,
             },
             { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY } }
@@ -138,6 +138,24 @@ export const fetchMyCurrentOrder = TryCatch(async (req: AuthenticatedRequest, re
     } catch (error: any) {
         res.status(500).json({ message: error.response?.data?.message ?? "Internal server error" });
     }
+});
+
+export const fetchWaitingOrders = TryCatch(async (req: AuthenticatedRequest, res) => {
+    const userId = req.user?._id;
+    if (!userId) return res.status(401).json({ message: "Please login" });
+
+    const rider = await Rider.findOne({ userId, isAvailable: true, isVerified: true });
+    if (!rider) return res.json({ orders: [] });
+
+    const [longitude, latitude] = rider.location.coordinates;
+    const { data } = await axios.get(
+        `${process.env.RESTAURANT_SERVICE}/api/order/available/rider`,
+        {
+            params: { latitude, longitude },
+            headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY },
+        }
+    );
+    res.json(data);
 });
 
 export const updateOrderStatus = TryCatch(async (req: AuthenticatedRequest, res) => {

@@ -10,12 +10,25 @@ import { publishPaymentSuccess } from "../config/payment.producer.js";
 
 const getStripe = () => new Stripe(process.env.STRIPE_SECRET_KEY!);
 
-export const createRazorpayOrder = async (req: Request, res: Response) => {
+// Loads an unpaid order and makes sure it belongs to the logged-in user.
+// Sends the error response itself and returns null if it doesn't.
+const getOwnOrder = async (req: Request, res: Response) => {
   const { orderId } = req.body;
   const { data } = await axios.get(
-    `${process.env.RESTAURANT_SERVICE}/api/order/payment/${orderId}`,
+    `${process.env.RESTAURANT_SERVICE}/api/order/payment/${encodeURIComponent(orderId)}`,
     { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY } }
   );
+  if (data.userId !== (req as any).user._id) {
+    res.status(403).json({ message: "Not your order" });
+    return null;
+  }
+  return data as { userId: string; amount: number };
+};
+
+export const createRazorpayOrder = async (req: Request, res: Response) => {
+  const { orderId } = req.body;
+  const data = await getOwnOrder(req, res);
+  if (!data) return;
   const razorpayOrder = await getRazorpay().orders.create({
     amount: data.amount * 100,
     currency: "INR",
@@ -49,10 +62,8 @@ export const verifyRazorpayPayment = async (req: Request, res: Response) => {
 export const payWithStripe = async (req: Request, res: Response) => {
   try {
     const { orderId } = req.body;
-    const { data } = await axios.get(
-      `${process.env.RESTAURANT_SERVICE}/api/order/payment/${orderId}`,
-      { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY } }
-    );
+    const data = await getOwnOrder(req, res);
+    if (!data) return;
     const session = await getStripe().checkout.sessions.create({
       payment_method_types: ["card"],
       mode: "payment",
@@ -83,13 +94,7 @@ export const demoPayment = async (req: Request, res: Response) => {
     return res.status(404).json({ message: "Demo payments are disabled" });
   }
   const { orderId } = req.body;
-  const { data } = await axios.get(
-    `${process.env.RESTAURANT_SERVICE}/api/order/payment/${orderId}`,
-    { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY } }
-  );
-  if (data.userId !== (req as any).user._id) {
-    return res.status(403).json({ message: "Not your order" });
-  }
+  if (!(await getOwnOrder(req, res))) return;
   await publishPaymentSuccess({ orderId, paymentId: `demo_${Date.now()}`, provider: "demo" });
   res.json({ message: "Order placed" });
 };

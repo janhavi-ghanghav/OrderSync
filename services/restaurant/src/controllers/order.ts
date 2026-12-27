@@ -8,6 +8,9 @@ import Order, { IOrder } from "../models/Order.js";
 import Restaurant, { IRestaurant } from "../models/Restaurant.js";
 import { publishEvent } from "../config/order.publisher.js";
 
+// Keep the same as RIDER_RADIUS_METERS in the rider service's consumer
+const RIDER_RADIUS_METERS = 5000;
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const getDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
@@ -69,10 +72,21 @@ export const createOrder = TryCatch(async (req: AuthenticatedRequest, res) => {
         restaurant.autoLocation.coordinates[0],
     );
 
+    // Block checkout if a dish was deleted or marked unavailable
+    const deleted = cartItems.filter((c) => !c.itemId);
+    if (deleted.length > 0) {
+        await Cart.deleteMany({ _id: { $in: deleted.map((c) => c._id) } });
+        return res.status(400).json({ message: "A dish in your cart is no longer on the menu. Please check your cart." });
+    }
+    const unavailable = cartItems.filter((c) => !c.itemId.isAvailable);
+    if (unavailable.length > 0) {
+        const names = unavailable.map((c) => c.itemId.name).join(", ");
+        return res.status(400).json({ message: `Not available right now: ${names}. Remove it from your cart.` });
+    }
+
     let subtotal = 0;
     const orderItems = cartItems.map((cart) => {
         const item = cart.itemId;
-        if (!item) throw new Error("Invalid cart item");
         subtotal += item.price * cart.quantity;
         return { itemId: item._id.toString(), name: item.name, price: item.price, quantity: cart.quantity };
     });
@@ -256,6 +270,37 @@ export const getCurrentOrderForRider = TryCatch(async (req, res) => {
         status: { $in: ["rider_assigned", "picked_up"] },
     });
     res.json(order ?? null);
+});
+
+// Route already protected by internalAuth middleware.
+// Orders still waiting for a rider near the given location.
+export const getWaitingOrders = TryCatch(async (req, res) => {
+    const latitude = Number(req.query.latitude);
+    const longitude = Number(req.query.longitude);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        return res.status(400).json({ message: "Location is required" });
+    }
+
+    const nearby = await Restaurant.find({
+        autoLocation: {
+            $near: {
+                $geometry: { type: "Point", coordinates: [longitude, latitude] },
+                $maxDistance: RIDER_RADIUS_METERS,
+            },
+        },
+    }).select("_id");
+
+    const orders = await Order.find({
+        restaurantId: { $in: nearby.map((r) => r._id.toString()) },
+        status: "ready_for_rider",
+        riderId: null,
+        paymentStatus: "paid",
+    })
+        .sort({ createdAt: 1 })
+        .limit(10)
+        .select("_id restaurantName riderAmount");
+
+    res.json({ orders });
 });
 
 // Route already protected by internalAuth middleware.

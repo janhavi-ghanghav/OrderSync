@@ -2,10 +2,13 @@ import Order from '../models/Order.js';
 import { getChannel } from './rabbitmq.js';
 import Cart from '../models/Cart.js';
 import axios from 'axios';
+import { assertRetryQueues, retryOrPark } from './retry.js';
 
 export const startPaymentConsumer = async () => {
     const channel = getChannel();
-    channel.consume(process.env.PAYMENT_QUEUE!, async (msg) => {
+    const queue = process.env.PAYMENT_QUEUE!;
+    await assertRetryQueues(channel, queue);
+    channel.consume(queue, async (msg) => {
         if (!msg) return;
         try {
             const event = JSON.parse(msg.content.toString());
@@ -32,36 +35,42 @@ export const startPaymentConsumer = async () => {
                 return;
             }
 
-            // Clear the customer's cart
-            await Cart.deleteMany({ userId: order.userId });
-            console.log("✅ Order placed:", order._id);
+            // The order is saved as paid. A retry would skip everything below,
+            // so a failure here is only logged.
+            try {
+                // Clear the customer's cart
+                await Cart.deleteMany({ userId: order.userId });
+                console.log("✅ Order placed:", order._id);
 
-            // Notify restaurant of new order
-            await axios.post(
-                `${process.env.REALTIME_SERVICE}/api/v1/internal/emit`,
-                {
-                    event: "order:new",
-                    room: `restaurant:${order.restaurantId}`,
-                    payload: { orderId: order._id },
-                },
-                { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY } }
-            );
+                // Notify restaurant of new order
+                await axios.post(
+                    `${process.env.REALTIME_SERVICE}/api/v1/internal/emit`,
+                    {
+                        event: "order:new",
+                        room: `restaurant:${order.restaurantId}`,
+                        payload: { orderId: order._id },
+                    },
+                    { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY } }
+                );
 
-            // Notify the customer so their Orders page updates immediately
-            await axios.post(
-                `${process.env.REALTIME_SERVICE}/api/v1/internal/emit`,
-                {
-                    event: "order:update",
-                    room: `user:${order.userId}`,
-                    payload: { orderId: order._id, status: order.status },
-                },
-                { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY } }
-            );
+                // Notify the customer so their Orders page updates immediately
+                await axios.post(
+                    `${process.env.REALTIME_SERVICE}/api/v1/internal/emit`,
+                    {
+                        event: "order:update",
+                        room: `user:${order.userId}`,
+                        payload: { orderId: order._id, status: order.status },
+                    },
+                    { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY } }
+                );
+            } catch (error) {
+                console.error("Order paid, but cart clear or notify failed:", error);
+            }
 
             channel.ack(msg);
         } catch (error) {
             console.error("❌ Payment consumer error:", error);
-            // Don't ack — message will be requeued
+            retryOrPark(channel, queue, msg);
         }
     });
 };

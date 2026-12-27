@@ -1,11 +1,17 @@
 import axios from "axios";
 import { getChannel } from "./rabbitmq.js";
 import { Rider } from "../model/Rider.js";
+import { assertRetryQueues, retryOrPark } from "./retry.js";
+
+// Keep the same as RIDER_RADIUS_METERS in the restaurant service
+const RIDER_RADIUS_METERS = 5000;
 
 export const startOrderReadyConsumer=async()=>{
     const channel=getChannel();
     console.log("Starting to consume from:", process.env.ORDER_READY_QUEUE);
-    channel.consume(process.env.ORDER_READY_QUEUE!,async(msg)=>{
+    const queue=process.env.ORDER_READY_QUEUE!;
+    await assertRetryQueues(channel,queue);
+    channel.consume(queue,async(msg)=>{
         if(!msg)return;
         try {
             console.log("Received Message", msg.content.toString());
@@ -24,7 +30,7 @@ export const startOrderReadyConsumer=async()=>{
                 location:{
                     $near:{
                         $geometry:location,
-                        $maxDistance:1000,
+                        $maxDistance:RIDER_RADIUS_METERS,
                     },
                 },
             });
@@ -57,6 +63,7 @@ export const startOrderReadyConsumer=async()=>{
             console.log("Meassage Acknowledged");
         } catch (error) {
             console.log("OrderReady consumer error:",error)
+            retryOrPark(channel,queue,msg);
         }
     })
    
