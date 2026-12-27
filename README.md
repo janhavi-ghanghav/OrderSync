@@ -22,7 +22,7 @@ Food delivery platform built with microservices. Six independent Node.js service
 
 **Restaurant owners** — manage their menu, get notified of new orders in real-time (with sound), push orders through the kitchen pipeline.
 
-**Riders** — go online, get notified when an order is ready nearby, accept it within 10 seconds, and navigate to the delivery address with live routing.
+**Riders** — go online, get notified when an order is ready nearby, accept it from a 10-second on-screen prompt, and navigate to the delivery address with live routing.
 
 **Admins** — verify new restaurants and riders before they go live.
 
@@ -77,9 +77,9 @@ add to cart → checkout → pending order created
 
 restaurant: placed → accepted → preparing → ready_for_rider
     → order_ready_queue message
-    → nearby riders notified (500m radius)
+    → nearby riders notified (1 km radius)
 
-rider accepts within 10s
+rider accepts the request
     → rider_assigned → picked_up → delivered
     → rider availability reset
 ```
@@ -96,7 +96,7 @@ rider accepts within 10s
 
 **JWT carries restaurantId** — when a seller first fetches their restaurant, the service signs a new token that includes `restaurantId`. This lets Socket.io join the correct room without an extra DB lookup on every connection.
 
-**Geospatial queries** — restaurants use MongoDB's `$geoNear` aggregation with a 5km radius. Riders use `$near` with a 500m radius. Both indexed with `2dsphere`.
+**Geospatial queries** — restaurants use MongoDB's `$geoNear` aggregation with a 25 km radius. Riders use `$near` with a 1 km radius. Both indexed with `2dsphere`.
 
 ---
 
@@ -108,8 +108,8 @@ You need Node.js 22+, MongoDB, and RabbitMQ running.
 git clone https://github.com/quynx-dot/OrderSync
 cd OrderSync
 
-npm run build:shared   # shared package must be built first
 npm install
+npm run build:shared   # shared package must be built before the services
 
 # copy env files
 for svc in auth restaurant utils realtime rider admin; do

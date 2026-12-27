@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAppData } from "../context/AppContext";
 import { restaurantService, utilsService } from "../main";
 import axios from "axios";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import type { ICart, IMenuItem, IRestaurant } from "../types";
 import toast from "react-hot-toast";
 import { BiCreditCard, BiLoader } from "react-icons/bi";
@@ -162,7 +162,9 @@ const CheckoutPage = () => {
         {loadingAddress ? (
           <p className="text-sm text-gray-500">Loading addresses...</p>
         ) : addresses.length === 0 ? (
-          <p className="text-sm text-gray-500">No addresses found. Please add one.</p>
+          <p className="text-sm text-gray-500">
+            No addresses found. <Link to="/address" className="font-semibold text-brand underline">Add an address</Link>
+          </p>
         ) : (
           addresses.map((add) => (
             <label
