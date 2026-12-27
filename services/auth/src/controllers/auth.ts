@@ -71,8 +71,9 @@ export const addUserRole = TryCatch(async (req: AuthenticatedRequest, res) => {
         return res.status(400).json({ message: `Invalid role. Must be one of: ${ALLOWED_ROLES.join(", ")}` });
     }
 
-    const user = await User.findByIdAndUpdate(req.user._id, { role }, { new: true });
-    if (!user) return res.status(404).json({ message: "User not found" });
+    // The token may be old, so the database decides whether a role is already set
+    const user = await User.findOneAndUpdate({ _id: req.user._id, role: null }, { role }, { new: true });
+    if (!user) return res.status(400).json({ message: "Role is already set. Please sign in again." });
 
     const token = signToken(user);
     res.json({ user, token });

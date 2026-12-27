@@ -56,6 +56,8 @@ export const payWithStripe = async (req: Request, res: Response) => {
     const session = await getStripe().checkout.sessions.create({
       payment_method_types: ["card"],
       mode: "payment",
+      // Must close well before the unpaid order is deleted (Stripe's minimum is 30 minutes)
+      expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
       line_items: [
         {
           price_data: {

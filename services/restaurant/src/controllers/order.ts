@@ -4,7 +4,7 @@ import TryCatch from "../middlewares/trycatch.js";
 import Address from "../models/Address.js";
 import Cart from "../models/Cart.js";
 import { IMenuItem } from "../models/MenuItems.js";
-import Order from "../models/Order.js";
+import Order, { IOrder } from "../models/Order.js";
 import Restaurant, { IRestaurant } from "../models/Restaurant.js";
 import { publishEvent } from "../config/order.publisher.js";
 
@@ -81,7 +81,7 @@ export const createOrder = TryCatch(async (req: AuthenticatedRequest, res) => {
     const platformFee = 7;
     const totalAmount = subtotal + deliveryFee + platformFee;
     const riderAmount = Math.ceil(distance) * 17;
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
     const [longitude, latitude] = address.location.coordinates;
 
     const order = await Order.create({
@@ -141,10 +141,18 @@ export const fetchRestaurantOrders = TryCatch(async (req: AuthenticatedRequest, 
 
 const ALLOWED_STATUSES = ["accepted", "preparing", "ready_for_rider"] as const;
 
+// Which current statuses each new status may come from.
+// ready_for_rider can be repeated: the seller's "Retry" button re-sends it.
+const PREVIOUS_STATUSES: Record<(typeof ALLOWED_STATUSES)[number], string[]> = {
+    accepted: ["placed"],
+    preparing: ["accepted"],
+    ready_for_rider: ["preparing", "ready_for_rider"],
+};
+
 export const updateOrderStatus = TryCatch(async (req: AuthenticatedRequest, res) => {
     const user = req.user;
     const { orderId } = req.params;
-    const { status } = req.body;
+    const { status } = req.body as { status: (typeof ALLOWED_STATUSES)[number] };
     if (!user) return res.status(401).json({ message: "Unauthorized" });
     if (!ALLOWED_STATUSES.includes(status)) {
         return res.status(400).json({ message: "Invalid order status" });
@@ -160,12 +168,17 @@ export const updateOrderStatus = TryCatch(async (req: AuthenticatedRequest, res)
         return res.status(403).json({ message: "Not authorised to update this order" });
     }
 
-    order.status = status;
-    await order.save();
+    // Atomic, so a rider accepting at the same moment can't be overwritten
+    const updated = await Order.findOneAndUpdate({ _id: order.id }, { status }, { new: true })
+        .where("status")
+        .in(PREVIOUS_STATUSES[status]);
+    if (!updated) {
+        return res.status(409).json({ message: `Order can't be moved from ${order.status} to ${status}` });
+    }
 
     await emitToRealtime("order:update", `user:${order.userId}`, {
         orderId: order._id,
-        status: order.status,
+        status,
     });
 
     if (status === "ready_for_rider") {
@@ -176,7 +189,7 @@ export const updateOrderStatus = TryCatch(async (req: AuthenticatedRequest, res)
         });
     }
 
-    res.json({ message: "Order status updated", order });
+    res.json({ message: "Order status updated", order: updated });
 });
 
 export const getMyOrders = TryCatch(async (req: AuthenticatedRequest, res) => {
@@ -218,13 +231,13 @@ export const assignRiderToOrder = TryCatch(async (req, res) => {
     if (order.riderId != null) return res.status(400).json({ message: "Order already taken" });
 
     const orderUpdated = await Order.findOneAndUpdate(
-        { _id: orderId, riderId: null },
+        { _id: orderId, riderId: null, status: "ready_for_rider", paymentStatus: "paid" },
         { riderId, riderName, riderPhone, status: "rider_assigned" },
         { new: true }
     );
 
     if (!orderUpdated) {
-        return res.status(400).json({ message: "Order was just taken by another rider" });
+        return res.status(400).json({ message: "Order is no longer available" });
     }
 
     await emitToRealtime("order:rider_assigned", `user:${order.userId}`, { order: orderUpdated });

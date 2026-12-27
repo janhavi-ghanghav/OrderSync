@@ -18,7 +18,7 @@ const RestaurantCard = ({ id, image, name, distance, isOpen }: props) => {
         }`}
         />
         {!isOpen && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="absolute inset-0 flex items-center justify-center bg-black/50">
             <span className="rounded-md bg-black/80 px-3 py-1 font-semibold text-white">Closed</span>
           </div>
         )}

@@ -248,7 +248,7 @@ const RiderDashboard = () => {
                     </div>
                     <div>
                         <p className="text-blue-400">
-                            Please be within a 500 m radius of any restaurant before going online to receive orders.
+                            Please be within 1 km of a restaurant before going online to receive orders.
                         </p>
                     </div>
                     {profile.isVerified && !currentOrder && (

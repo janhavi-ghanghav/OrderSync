@@ -9,6 +9,7 @@ import MenuItems from "../components/MenuItems";
 import AddMenuItem from "../components/AddMenuItem";
 import RestaurantOrders from "../components/RestaurantOrders";
 import SalesDashboard from "../components/SalesDashboard";
+import { useSocket } from "../context/SocketContext";
 
 type SellerTab = "menu" | "add-item" | "orders" | "sales";
 
@@ -17,6 +18,12 @@ const Restaurant = () => {
     const [loading, setLoading] = useState(true);
     const [tab, setTab] = useState<SellerTab>("orders");
     const [menuItems, setMenuItems] = useState<IMenuItem[]>([]);
+    const { socket } = useSocket();
+
+    // The login token has no restaurantId: reconnect once it has been refreshed to join the restaurant room
+    useEffect(() => {
+        if (restaurant?._id) socket?.disconnect().connect();
+    }, [socket, restaurant?._id]);
 
    const fetchMyRestaurant = async () => {
     try {
