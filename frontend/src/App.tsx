@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import ProtectedRoute from './components/protectedRoute';
+import RoleRoute from './components/roleRoute';
 import PublicRoute from './components/publicRoutes';
 import SelectRole from "./pages/SelectRole";
 import Navbar from "./components/navbar";
@@ -58,18 +59,26 @@ return (
                 <Route path="/login" element={<Login />} />
             </Route>
             <Route element={<ProtectedRoute />}>
-                <Route path="/restaurant" element={<Restaurant />} />
-                <Route path="/rider" element={<RiderDashboard />} />
-                <Route path="/admin-panel" element={<Admin />} />
-                <Route path="/address" element={<AddAddressPage />} />
-                <Route path="/paymentsuccess/:paymentId" element={<PaymentSuccess />} />
-                <Route path="/orders" element={<Orders />} />
-                <Route path="/order/:id" element={<OrderPage />} />
-                <Route path="/ordersuccess" element={<OrderSuccess />} />
-                <Route path="/checkout" element={<CheckoutPage />} />
-                <Route path="/cart" element={<Cart />} />
                 <Route path="/select-role" element={<SelectRole />} />
                 <Route path="/account" element={<Account />} />
+                <Route element={<RoleRoute role="customer" />}>
+                    <Route path="/address" element={<AddAddressPage />} />
+                    <Route path="/cart" element={<Cart />} />
+                    <Route path="/checkout" element={<CheckoutPage />} />
+                    <Route path="/paymentsuccess/:paymentId" element={<PaymentSuccess />} />
+                    <Route path="/ordersuccess" element={<OrderSuccess />} />
+                    <Route path="/orders" element={<Orders />} />
+                    <Route path="/order/:id" element={<OrderPage />} />
+                </Route>
+                <Route element={<RoleRoute role="seller" />}>
+                    <Route path="/restaurant" element={<Restaurant />} />
+                </Route>
+                <Route element={<RoleRoute role="rider" />}>
+                    <Route path="/rider" element={<RiderDashboard />} />
+                </Route>
+                <Route element={<RoleRoute role="admin" />}>
+                    <Route path="/admin-panel" element={<Admin />} />
+                </Route>
             </Route>
         </Routes>
     </BrowserRouter>

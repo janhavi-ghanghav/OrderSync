@@ -28,6 +28,7 @@ export const Account = () => {
                 </div>
             </div>
             <div className="divide-y">
+                {user?.role==="customer" && (<>
                 <div className="flex cursor-pointer items-center gap-4 p-5 hover:bg-gray-50" onClick={()=>navigate("/orders")}>
                     <BiPackage className="h-5 w-5 text-red-500"/>
                     <span className="font-medium">Your Orders</span>
@@ -36,6 +37,7 @@ export const Account = () => {
                     <BiMapPin className="h-5 w-5 text-red-500"/>
                     <span className="font-medium">Addresses</span>
                 </div>
+                </>)}
                 <div className="flex cursor-pointer items-center gap-4 p-5 hover:bg-gray-50" onClick={logoutHandler}>
                     <BiLogOut className="h-5 w-5 text-red-500"/>
                     <span className="font-medium">Logout</span>
