@@ -57,13 +57,13 @@ useEffect(() => {
                 {city === "Fetching Location ..." ? "Detecting..." : city}
               </span>
             </div>
-            <div className="flex flex-1 items-center gap-2 px-3">
+            <div className="flex flex-1 items-center gap-2 rounded-r-lg px-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand">
               <input
                 type="text"
                 placeholder="Search for restaurant"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full py-2 text-sm outline-none"
+                className="search-input w-full py-2 text-sm outline-none"
               />
             </div>
           </div>

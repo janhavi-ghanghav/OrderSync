@@ -9,3 +9,5 @@
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
+
+.search-input:focus-visible { outline: none; }
