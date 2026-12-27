@@ -4,6 +4,8 @@ import { useSocket } from "../context/SocketContext";
 import type { IOrder } from "../types";
 import axios from "axios";
 import { restaurantService } from "../main";
+import OrderTimeline from "../components/OrderTimeline";
+import { Card, EmptyState, Skeleton } from "../components/ui";
 import UserOrderMap from "../components/UserOrderMap";
 
 const OrderPage = () => {
@@ -14,6 +16,8 @@ const OrderPage = () => {
     const [loading, setLoading] = useState(true);
     const [riderLocation, setRiderLocation] = useState<[number, number] | null>(null);
 
+    const [failed, setFailed] = useState(false);
+
     const fetchOrder = async () => {
         try {
             const { data } = await axios.get(`${restaurantService}/api/order/${id}`, {
@@ -22,8 +26,10 @@ const OrderPage = () => {
                 },
             });
             setOrder(data);
+            setFailed(false);
         } catch (error) {
-            console.log(error);
+            console.error(error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -58,26 +64,33 @@ const OrderPage = () => {
         };
     }, [socket]);
 
-    if (loading) {
-        return <p className="text-center text-gray-500">Loading Order...</p>;
-    }
+    if (loading) return <Skeleton />;
 
     if (!order) {
-        return (
-            <div className="flex min-h-[60vh] items-center justify-center">
-                <p className="text-gray-500">No order Found</p>
-            </div>
+        return failed ? (
+            <EmptyState title="Couldn't load this order" hint="The server may be waking up." onRetry={fetchOrder} />
+        ) : (
+            <EmptyState title="Order not found" hint="Check your orders list for the right one." />
         );
     }
 
     return (
-        <div className="mx-auto max-w-3xl px-4 py-6 space-y-6">
-            <h1 className="text-xl font-bold">Order #{order._id.slice(-6)}</h1>
-            <div className="rounded-lg bg-blue-50 p-3 text-sm font-medium">
-                Status: <span className="capitalize">{order.status.replaceAll("_", " ")}</span>
+        <div className="mx-auto max-w-3xl px-4 py-6 space-y-4">
+            <div>
+                <h1 className="text-2xl font-bold">Order #{order._id.slice(-6)}</h1>
+                <p className="text-sm text-gray-500">{order.restaurantName}</p>
             </div>
-            <div className="rounded-xl bg-white p-4 shadow-sm space-y-2">
-                <h2 className="font-semibold">Items</h2>
+            <Card>
+                <OrderTimeline status={order.status} />
+                {order.riderName && order.status !== "delivered" && order.status !== "cancelled" && (
+                    <p className="mt-4 border-t pt-3 text-sm">
+                        Your rider: <span className="font-semibold">{String(order.riderName)}</span>
+                        {order.riderPhone && <a className="ml-3 text-brand underline" href={`tel:${order.riderPhone}`}>Call</a>}
+                    </p>
+                )}
+            </Card>
+            <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-2">
+                <h2 className="text-lg font-semibold">Items</h2>
                 {order.items.map((item, i) => (
                     <div className="flex justify-between text-sm" key={i}>
                         <span>{item.name} x {item.quantity}</span>
@@ -85,12 +98,12 @@ const OrderPage = () => {
                     </div>
                 ))}
             </div>
-            <div className="rounded-xl bg-white p-4 shadow-sm space-y-1">
-                <h2 className="font-semibold">Delivery Address</h2>
+            <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-1">
+                <h2 className="text-lg font-semibold">Delivery address</h2>
                 <p className="text-sm text-gray-600">{order.deliveryAddress.formattedAddress}</p>
                 <p className="text-sm text-gray-600">Mobile: {order.deliveryAddress.mobile}</p>
             </div>
-            <div className="rounded-xl bg-white p-4 shadow-sm space-y-2">
+            <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-2">
                 <div className="flex justify-between text-sm">
                     <span>SubTotal</span><span>₹{order.subtotal}</span>
                 </div>
