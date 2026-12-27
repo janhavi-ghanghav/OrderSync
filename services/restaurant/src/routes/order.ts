@@ -9,6 +9,7 @@ import {
     getCurrentOrderForRider,
     getMyOrders,
     getRestaurantSales,
+    getWaitingOrders,
     updateOrderStatus,
     updateOrderStatusRider,
 } from "../controllers/order.js";
@@ -27,6 +28,7 @@ router.get("/restaurants/:restaurantId", isAuth, isSeller, fetchRestaurantOrders
 //    doesn't treat "assign" or "update" as an orderId parameter.
 router.get("/payment/:id", internalAuth, fetchOrderForPayment);
 router.get("/current/rider", internalAuth, getCurrentOrderForRider);
+router.get("/available/rider", internalAuth, getWaitingOrders);
 router.put("/assign/rider", internalAuth, assignRiderToOrder);
 router.put("/update/status/rider", internalAuth, updateOrderStatusRider);
 

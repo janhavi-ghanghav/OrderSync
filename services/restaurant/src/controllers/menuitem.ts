@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from "../middlewares/isAuth.js"
 import TryCatch from "../middlewares/trycatch.js"
 import Restaurant from "../models/Restaurant.js"
 import MenuItems from "../models/MenuItems.js";
+import Cart from "../models/Cart.js";
 import axios from "axios";
 import { addMenuItemSchema } from "@ordersync/shared";
 
@@ -98,6 +99,7 @@ export const deleteMenuItem=TryCatch(async(req:AuthenticatedRequest, res)=>{
         });
     }
     await item.deleteOne()
+    await Cart.deleteMany({ itemId: item._id });
     res.json({
         message:"Menu item deleted successfully"
     });

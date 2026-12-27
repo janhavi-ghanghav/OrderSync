@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { IOrder } from "../types";
 import { restaurantService } from "../main";
 import { useNavigate } from "react-router-dom";
-import { useSocket } from "../context/SocketContext";
+import { useLiveRefresh } from "../utils/useLiveRefresh";
 
  
 import axios from "axios";
@@ -22,7 +22,6 @@ const Orders=()=>{
     const [loading, setLoading]=useState(true)
     const [failed, setFailed]=useState(false)
     const navigate=useNavigate()
-    const {socket}=useSocket()
 
     const fetchOrders=async()=>{
         try{
@@ -43,18 +42,8 @@ const Orders=()=>{
     useEffect(()=>{
         fetchOrders();
     },[]);
-    useEffect(()=>{
-        if(!socket)return;
-        const onOrderUpdate=()=>{
-            fetchOrders();
-        };
-        socket.on("order:update",onOrderUpdate);
-        socket.on("order:rider_assigned",onOrderUpdate);
-        return()=>{
-            socket.off("order:update", onOrderUpdate);
-            socket.off("order:rider_assigned",onOrderUpdate);
-        }
-    },[socket]);
+    const hasActive=orders.some((o)=>ACTIVE_STATUSES.includes(o.status));
+    useLiveRefresh(fetchOrders,["order:update","order:rider_assigned"],hasActive);
 
     if(loading) return <Skeleton />;
     if(failed && orders.length===0){

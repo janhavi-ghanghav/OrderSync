@@ -4,6 +4,7 @@ import {
     addRiderProfile,
     fetchMyCurrentOrder,
     fetchMyProfile,
+    fetchWaitingOrders,
     toggleRiderAvailability,
     updateOrderStatus,
     updateRiderLocation,
@@ -33,6 +34,7 @@ router.get("/myprofile", isAuth, fetchMyProfile);
 router.patch("/toggle", isAuth, toggleRiderAvailability);
 router.post("/accept/:orderId", isAuth, isRider, acceptOrder);
 router.get("/order/current", isAuth, isRider, fetchMyCurrentOrder);
+router.get("/order/available", isAuth, isRider, fetchWaitingOrders);
 router.put("/order/update/:orderId", isAuth, isRider, updateOrderStatus);
 router.post("/location/update", isAuth, isRider, updateRiderLocation);
 // Internal route — protected by internalAuth, not isAuth

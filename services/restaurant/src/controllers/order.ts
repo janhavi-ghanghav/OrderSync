@@ -8,6 +8,9 @@ import Order, { IOrder } from "../models/Order.js";
 import Restaurant, { IRestaurant } from "../models/Restaurant.js";
 import { publishEvent } from "../config/order.publisher.js";
 
+// Keep the same as RIDER_RADIUS_METERS in the rider service's consumer
+const RIDER_RADIUS_METERS = 5000;
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const getDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
@@ -23,12 +26,16 @@ const getDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number): 
     return +(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(2);
 };
 
-const emitToRealtime = async (event: string, room: string, payload: object) => {
-    await axios.post(
-        `${process.env.REALTIME_SERVICE}/api/v1/internal/emit`,
-        { event, room, payload },
-        { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY } }
-    );
+// Live updates are best-effort: the order is already saved, so a sleeping or
+// failing realtime service must not fail or delay the request. Screens also poll.
+const emitToRealtime = (event: string, room: string, payload: object) => {
+    axios
+        .post(
+            `${process.env.REALTIME_SERVICE}/api/v1/internal/emit`,
+            { event, room, payload },
+            { headers: { "x-internal-key": process.env.INTERNAL_SERVICE_KEY }, timeout: 60_000 }
+        )
+        .catch((error) => console.warn(`Live update "${event}" failed:`, error.message));
 };
 
 // ─── Controllers ─────────────────────────────────────────────────────────────
@@ -69,10 +76,21 @@ export const createOrder = TryCatch(async (req: AuthenticatedRequest, res) => {
         restaurant.autoLocation.coordinates[0],
     );
 
+    // Block checkout if a dish was deleted or marked unavailable
+    const deleted = cartItems.filter((c) => !c.itemId);
+    if (deleted.length > 0) {
+        await Cart.deleteMany({ _id: { $in: deleted.map((c) => c._id) } });
+        return res.status(400).json({ message: "A dish in your cart is no longer on the menu. Please check your cart." });
+    }
+    const unavailable = cartItems.filter((c) => !c.itemId.isAvailable);
+    if (unavailable.length > 0) {
+        const names = unavailable.map((c) => c.itemId.name).join(", ");
+        return res.status(400).json({ message: `Not available right now: ${names}. Remove it from your cart.` });
+    }
+
     let subtotal = 0;
     const orderItems = cartItems.map((cart) => {
         const item = cart.itemId;
-        if (!item) throw new Error("Invalid cart item");
         subtotal += item.price * cart.quantity;
         return { itemId: item._id.toString(), name: item.name, price: item.price, quantity: cart.quantity };
     });
@@ -176,7 +194,7 @@ export const updateOrderStatus = TryCatch(async (req: AuthenticatedRequest, res)
         return res.status(409).json({ message: `Order can't be moved from ${order.status} to ${status}` });
     }
 
-    await emitToRealtime("order:update", `user:${order.userId}`, {
+    emitToRealtime("order:update", `user:${order.userId}`, {
         orderId: order._id,
         status,
     });
@@ -240,8 +258,8 @@ export const assignRiderToOrder = TryCatch(async (req, res) => {
         return res.status(400).json({ message: "Order is no longer available" });
     }
 
-    await emitToRealtime("order:rider_assigned", `user:${order.userId}`, { order: orderUpdated });
-    await emitToRealtime("order:rider_assigned", `restaurant:${order.restaurantId}`, { order: orderUpdated });
+    emitToRealtime("order:rider_assigned", `user:${order.userId}`, { order: orderUpdated });
+    emitToRealtime("order:rider_assigned", `restaurant:${order.restaurantId}`, { order: orderUpdated });
 
     res.json({ message: "Rider assigned successfully", success: true, order: orderUpdated });
 });
@@ -259,6 +277,37 @@ export const getCurrentOrderForRider = TryCatch(async (req, res) => {
 });
 
 // Route already protected by internalAuth middleware.
+// Orders still waiting for a rider near the given location.
+export const getWaitingOrders = TryCatch(async (req, res) => {
+    const latitude = Number(req.query.latitude);
+    const longitude = Number(req.query.longitude);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        return res.status(400).json({ message: "Location is required" });
+    }
+
+    const nearby = await Restaurant.find({
+        autoLocation: {
+            $near: {
+                $geometry: { type: "Point", coordinates: [longitude, latitude] },
+                $maxDistance: RIDER_RADIUS_METERS,
+            },
+        },
+    }).select("_id");
+
+    const orders = await Order.find({
+        restaurantId: { $in: nearby.map((r) => r._id.toString()) },
+        status: "ready_for_rider",
+        riderId: null,
+        paymentStatus: "paid",
+    })
+        .sort({ createdAt: 1 })
+        .limit(10)
+        .select("_id restaurantName riderAmount");
+
+    res.json({ orders });
+});
+
+// Route already protected by internalAuth middleware.
 export const updateOrderStatusRider = TryCatch(async (req, res) => {
     const { orderId, riderId } = req.body;
     const order = await Order.findById(orderId);
@@ -270,16 +319,16 @@ export const updateOrderStatusRider = TryCatch(async (req, res) => {
     if (order.status === "rider_assigned") {
         order.status = "picked_up";
         await order.save();
-        await emitToRealtime("order:update", `restaurant:${order.restaurantId}`, order);
-        await emitToRealtime("order:update", `user:${order.userId}`, { order });
+        emitToRealtime("order:update", `restaurant:${order.restaurantId}`, order);
+        emitToRealtime("order:update", `user:${order.userId}`, { order });
         return res.json({ message: "Order picked up — heading to customer" });
     }
 
     if (order.status === "picked_up") {
         order.status = "delivered";
         await order.save();
-        await emitToRealtime("order:update", `restaurant:${order.restaurantId}`, order);
-        await emitToRealtime("order:update", `user:${order.userId}`, { order });
+        emitToRealtime("order:update", `restaurant:${order.restaurantId}`, order);
+        emitToRealtime("order:update", `user:${order.userId}`, { order });
 
         try {
             await axios.patch(
