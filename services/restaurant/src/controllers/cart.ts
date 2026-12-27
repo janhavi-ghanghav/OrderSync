@@ -67,16 +67,23 @@ export const fetchMyCart = TryCatch(async (req: AuthenticatedRequest, res) => {
         .populate("itemId")
         .populate("restaurantId");
 
+    // A dish or restaurant may have been deleted after it was added to the cart
+    const stale = cartItems.filter((c) => !c.itemId || !c.restaurantId);
+    if (stale.length > 0) {
+        await Cart.deleteMany({ _id: { $in: stale.map((c) => c._id) } });
+    }
+    const validItems = cartItems.filter((c) => c.itemId && c.restaurantId);
+
     let subTotal = 0;
     let cartLength = 0;
 
-    for (const cartItem of cartItems) {
+    for (const cartItem of validItems) {
         const item: any = cartItem.itemId;
         subTotal += item.price * cartItem.quantity;
         cartLength += cartItem.quantity;
     }
 
-    return res.json({ success: true, cartLength, subTotal, cart: cartItems });
+    return res.json({ success: true, cartLength, subTotal, cart: validItems });
 });
 
 export const incrementCartItem = TryCatch(async (req: AuthenticatedRequest, res) => {

@@ -16,7 +16,7 @@ interface Address {
 }
 
 const CheckoutPage = () => {
-  const { cart, subTotal, quantity } = useAppData();
+  const { cart, subTotal, quantity, fetchCart } = useAppData();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [loadingAddress, setLoadingAddress] = useState(true);
@@ -76,6 +76,7 @@ const CheckoutPage = () => {
       return data;
     } catch (error: any) {
       toast.error(error.response?.data?.message || "Failed to create order.");
+      fetchCart();
       return null;
     } finally {
       setCreatingOrder(false);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppData } from "../context/AppContext";
 import { useSocket } from "../context/SocketContext";
 import axios from "axios";
@@ -28,7 +28,7 @@ const RiderDashboard = () => {
     const [loading, setLoading] = useState(true);
     const [toggling, setToggling] = useState(false);
 
-    const [inComingOrder, setIncomingOrder] = useState<string[]>([]);
+    const [inComingOrder, setIncomingOrder] = useState<{ _id: string; restaurantName: string; riderAmount: number }[]>([]);
     const [currentOrder, setCurrentorder] = useState<IOrder | null>(null);
     const [audioUnlocked, setAudioUnlocked] = useState(false);
 
@@ -52,25 +52,39 @@ const RiderDashboard = () => {
         }
     };
 
+    const fetchWaitingOrders = useCallback(async () => {
+        try {
+            const { data } = await axios.get(`${riderService}/api/rider/order/available`, {
+                headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+            });
+            setIncomingOrder(data.orders || []);
+        } catch (error) {
+            console.log(error);
+        }
+    }, []);
+
+    // Check on going online and every 10s, so a missed socket event doesn't lose an order
+    useEffect(() => {
+        if (!profile?.isAvailable) return;
+        fetchWaitingOrders();
+        const interval = setInterval(fetchWaitingOrders, 10000);
+        return () => clearInterval(interval);
+    }, [profile?.isAvailable, fetchWaitingOrders]);
+
     useEffect(() => {
         if (!socket) return;
-        const onOrderAvailable = ({ orderId }: { orderId: string }) => {
-            setIncomingOrder((prev) =>
-                prev.includes(orderId) ? prev : [...prev, orderId]
-            );
+        const onOrderAvailable = () => {
+            fetchWaitingOrders();
             if (audioUnlocked && audioRef.current) {
                 audioRef.current.currentTime = 0;
                 audioRef.current.play().catch(() => {});
             }
-            setTimeout(() => {
-                setIncomingOrder((prev) => prev.filter((id) => id !== orderId));
-            }, 10000);
         };
         socket.on("order:available", onOrderAvailable);
         return () => {
             socket.off("order:available", onOrderAvailable);
         };
-    }, [socket, audioUnlocked]);
+    }, [socket, audioUnlocked, fetchWaitingOrders]);
 
     const fetchProfile = async () => {
         try {
@@ -248,7 +262,7 @@ const RiderDashboard = () => {
                     </div>
                     <div>
                         <p className="text-blue-400">
-                            Please be within 1 km of a restaurant before going online to receive orders.
+                            Please be within 5 km of a restaurant before going online to receive orders.
                         </p>
                     </div>
                     {profile.isVerified && !currentOrder && (
@@ -284,13 +298,14 @@ const RiderDashboard = () => {
             {profile.isAvailable && inComingOrder.length > 0 && (
                 <div className="mx-auto max-w-md px-4 space-y-3">
                     <h3 className="font-semibold text-gray-700">Incoming orders</h3>
-                    {inComingOrder.map((id) => (
+                    {inComingOrder.map((order) => (
                         <RiderOrderRequest
-                            key={id}
-                            orderId={id}
+                            key={order._id}
+                            order={order}
                             onAccepted={() => {
                                 fetchProfile();
                                 fetchCurrentOrder();
+                                fetchWaitingOrders();
                             }}
                         />
                     ))}
