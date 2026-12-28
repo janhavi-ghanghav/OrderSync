@@ -5,6 +5,7 @@ import axios from "axios";
 import { restaurantService } from "../main";
 import RestaurantProfile from "../components/RestaurantProfile";
 import MenuItems from "../components/MenuItems";
+import { EmptyState } from "../components/ui";
 
 const RestaurantPage = () => {
     const {id}=useParams();
@@ -57,10 +58,14 @@ if(loading){
   );
 
 }
+  if(!restaurant){
+    return <EmptyState title="Couldn't load this restaurant" hint="The server may be waking up, or the link is wrong."
+      onRetry={()=>{ fetchRestaurant(); if(id) fetchMenuItems(id); }} />;
+  }
   return(
     <div className="min-h-screen bg-gray-50 px-4 py-6 space-y-6">
         <RestaurantProfile
-        restaurant={restaurant!}
+        restaurant={restaurant}
         onUpdate={setRestaurant}
         isSeller={false}
         />

@@ -12,7 +12,10 @@ const PaymentSuccess = () => {
 
 
   useEffect(() => {
+    // The server empties the cart a moment after payment, so check again
     fetchCart();
+    const timers = [2000, 6000].map((ms) => setTimeout(fetchCart, ms));
+    return () => timers.forEach(clearTimeout);
   }, [fetchCart]);
 
   return (
@@ -23,8 +26,8 @@ const PaymentSuccess = () => {
         <p className="text-sm text-gray-500">Your payment has been placed successfully.</p>
         {paymentId && (
           <div className="rounded-lg">
-            <span className="text-sm text-white">Payment ID:</span>
-            <p className="text-gray-300 break-all font-mono">{paymentId}</p>
+            <span className="text-sm text-gray-500">Payment ID:</span>
+            <p className="text-gray-700 break-all font-mono">{paymentId}</p>
           </div>
         )}
         <div className="space-y-2 pt-2">
