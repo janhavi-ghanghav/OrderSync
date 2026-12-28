@@ -27,7 +27,7 @@ export interface IOrder extends Document{
         longitude:number;
     };
     status:|"placed"|"accepted"|"preparing"|"ready_for_rider"|"rider_assigned"|"picked_up"|"delivered"|"cancelled";
-    paymentMethod:"razorpay"|"stripe";
+    paymentMethod:"razorpay"|"stripe"|"demo";
     paymentStatus:"pending"|"paid"|"failed";
     expiresAt:Date;
     createdAt:Date;

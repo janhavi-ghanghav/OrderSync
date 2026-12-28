@@ -16,8 +16,8 @@ const longitude = z.coerce
 
 export const createOrderSchema = z.object({
     addressId: objectId,
-    paymentMethod: z.enum(["razorpay", "stripe"], {
-        errorMap: () => ({ message: "Payment method must be 'razorpay' or 'stripe'" }),
+    paymentMethod: z.enum(["razorpay", "stripe", "demo"], {
+        errorMap: () => ({ message: "Payment method must be 'razorpay', 'stripe' or 'demo'" }),
     }),
 });
 

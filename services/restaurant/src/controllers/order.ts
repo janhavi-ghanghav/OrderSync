@@ -46,7 +46,7 @@ export const createOrder = TryCatch(async (req: AuthenticatedRequest, res) => {
 
     const { paymentMethod, addressId } = req.body;
     if (!addressId) return res.status(400).json({ message: "Address is required" });
-    if (!["razorpay", "stripe"].includes(paymentMethod)) {
+    if (!["razorpay", "stripe", "demo"].includes(paymentMethod)) {
         return res.status(400).json({ message: "Invalid payment method" });
     }
 

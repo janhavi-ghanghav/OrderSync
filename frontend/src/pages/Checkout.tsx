@@ -9,6 +9,9 @@ import { BiCreditCard, BiLoader } from "react-icons/bi";
 // Note: the Stripe redirect flow calls the backend directly (which returns a
 // checkout URL), so the Stripe JS SDK is not needed here. No loadStripe import.
 
+// Real gateways stay in the code, but are shown only when this is set
+const REAL_PAYMENTS = import.meta.env.VITE_REAL_PAYMENTS === "true";
+
 interface Address {
   _id: string;
   formattedAddress: string;
@@ -23,6 +26,7 @@ const CheckoutPage = () => {
   const [loadingRazorpay, setLoadingRazorpay] = useState(false);
   const [loadingStripe, setLoadingStripe] = useState(false);
   const [creatingOrder, setCreatingOrder] = useState(false);
+  const [loadingDemo, setLoadingDemo] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -61,7 +65,7 @@ const CheckoutPage = () => {
   const authConfig = () => ({
   headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
 });
-  const createOrder = async (paymentMethod: "razorpay" | "stripe") => {
+  const createOrder = async (paymentMethod: "razorpay" | "stripe" | "demo") => {
     if (!selectedAddressId) {
       toast.error("Please select a delivery address");
       return null;
@@ -80,6 +84,24 @@ const CheckoutPage = () => {
       return null;
     } finally {
       setCreatingOrder(false);
+    }
+  };
+
+  // No money moves, but the server runs the same steps as after a real payment
+  const payWithDemo = async () => {
+    setLoadingDemo(true);
+    try {
+      const order = await createOrder("demo");
+      if (!order) return;
+      await axios.post(`${utilsService}/api/payment/demo`, { orderId: order.orderId }, authConfig());
+      toast.success("Order placed!");
+      navigate(`/order/${order.orderId}`);
+      // The server empties the cart a moment after payment
+      [2000, 6000].forEach((ms) => setTimeout(fetchCart, ms));
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Demo payment failed.");
+    } finally {
+      setLoadingDemo(false);
     }
   };
 
@@ -225,21 +247,34 @@ const CheckoutPage = () => {
       <div className="rounded-xl bg-white p-4 shadow-sm space-y-3">
         <h3 className="font-semibold">Payment Method</h3>
         <button
-          disabled={!selectedAddressId || loadingRazorpay || creatingOrder}
-          onClick={payWithRazorpay}
-          className="flex w-full items-center justify-center gap-2 bg-[#2d7ff9] py-3 px-4 text-sm text-white hover:bg-blue-600 rounded disabled:bg-gray-300 disabled:cursor-not-allowed"
+          disabled={!selectedAddressId || loadingDemo || creatingOrder}
+          onClick={payWithDemo}
+          className="flex w-full items-center justify-center gap-2 bg-brand py-3 px-4 text-sm font-semibold text-white hover:bg-brand-dark rounded disabled:bg-gray-300 disabled:cursor-not-allowed"
         >
-          {loadingRazorpay ? <BiLoader size={18} className="animate-spin" /> : <BiCreditCard size={18} />}
-          Pay with Razorpay
+          {loadingDemo ? <BiLoader size={18} className="animate-spin" /> : <BiCreditCard size={18} />}
+          Place order (demo payment)
         </button>
-        <button
-          disabled={!selectedAddressId || loadingStripe || creatingOrder}
-          onClick={payWithStripe}
-          className="flex w-full items-center justify-center gap-2 bg-black py-3 px-4 text-sm text-white hover:bg-gray-800 rounded disabled:bg-gray-300 disabled:cursor-not-allowed"
-        >
-          {loadingStripe ? <BiLoader size={18} className="animate-spin" /> : <BiCreditCard size={18} />}
-          Pay with Stripe
-        </button>
+        <p className="text-center text-xs text-gray-500">Demo project. No real orders or payments.</p>
+        {REAL_PAYMENTS && (
+          <>
+            <button
+              disabled={!selectedAddressId || loadingRazorpay || creatingOrder}
+              onClick={payWithRazorpay}
+              className="flex w-full items-center justify-center gap-2 bg-[#2d7ff9] py-3 px-4 text-sm text-white hover:bg-blue-600 rounded disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              {loadingRazorpay ? <BiLoader size={18} className="animate-spin" /> : <BiCreditCard size={18} />}
+              Pay with Razorpay
+            </button>
+            <button
+              disabled={!selectedAddressId || loadingStripe || creatingOrder}
+              onClick={payWithStripe}
+              className="flex w-full items-center justify-center gap-2 bg-black py-3 px-4 text-sm text-white hover:bg-gray-800 rounded disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              {loadingStripe ? <BiLoader size={18} className="animate-spin" /> : <BiCreditCard size={18} />}
+              Pay with Stripe
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
