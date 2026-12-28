@@ -22,7 +22,7 @@ Food delivery platform built with microservices. Six independent Node.js service
 
 **Restaurant owners** — manage their menu, get notified of new orders in real-time (with sound), push orders through the kitchen pipeline.
 
-**Riders** — go online, get notified when an order is ready nearby, accept it from a 10-second on-screen prompt, and navigate to the delivery address with live routing.
+**Riders** — go online, get notified when an order is ready nearby, accept it from the dashboard, and navigate to the delivery address with live routing.
 
 **Admins** — verify new restaurants and riders before they go live.
 
@@ -77,7 +77,7 @@ add to cart → checkout → pending order created
 
 restaurant: placed → accepted → preparing → ready_for_rider
     → order_ready_queue message
-    → nearby riders notified (1 km radius)
+    → nearby riders notified (5 km radius)
 
 rider accepts the request
     → rider_assigned → picked_up → delivered
@@ -96,7 +96,7 @@ rider accepts the request
 
 **JWT carries restaurantId** — when a seller first fetches their restaurant, the service signs a new token that includes `restaurantId`. This lets Socket.io join the correct room without an extra DB lookup on every connection.
 
-**Geospatial queries** — restaurants use MongoDB's `$geoNear` aggregation with a 25 km radius. Riders use `$near` with a 1 km radius. Both indexed with `2dsphere`.
+**Geospatial queries** — restaurants use MongoDB's `$geoNear` aggregation with a 25 km radius. Riders use `$near` with a 5 km radius. Both indexed with `2dsphere`.
 
 ---
 
@@ -105,7 +105,7 @@ rider accepts the request
 You need Node.js 22+, MongoDB, and RabbitMQ running.
 
 ```bash
-git clone https://github.com/quynx-dot/OrderSync
+git clone https://github.com/janhavi-ghanghav/OrderSync
 cd OrderSync
 
 npm install

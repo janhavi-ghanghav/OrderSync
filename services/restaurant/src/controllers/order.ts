@@ -76,6 +76,11 @@ export const createOrder = TryCatch(async (req: AuthenticatedRequest, res) => {
         restaurant.autoLocation.coordinates[0],
     );
 
+    // Keep the same as the 25 km radius used to list restaurants
+    if (distance > 25) {
+        return res.status(400).json({ message: "This address is more than 25 km from the restaurant. Choose a closer address." });
+    }
+
     // Block checkout if a dish was deleted or marked unavailable
     const deleted = cartItems.filter((c) => !c.itemId);
     if (deleted.length > 0) {

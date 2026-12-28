@@ -68,6 +68,11 @@ export const AppProvider = ({ children }: AppProviderProps) => {
   useEffect(() => {
     if (user && user.role === "customer") {
       fetchCart();
+    } else {
+      // Don't keep the previous account's cart after logout
+      setCart([]);
+      setSubtotal(0);
+      setQuantity(0);
     }
   }, [user, fetchCart]);
 

@@ -185,7 +185,7 @@ return (
 <div className="relative h-100 w-full overflow-hidden rounded-lg
 border">
 <MapContainer
-center={[latitude || 28.6139, longitude || 77.209]}
+center={[latitude || 18.5204, longitude || 73.8567]}
 zoom={13}
 
 className="h-full w-full"

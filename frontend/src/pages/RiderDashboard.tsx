@@ -313,7 +313,7 @@ const RiderDashboard = () => {
             )}
             {currentOrder && (
                 <div className="mx-auto max-w-md px-4 space-y-4">
-                    <RiderCurrentOrder order={currentOrder} onStatusUpdate={fetchCurrentOrder} />
+                    <RiderCurrentOrder order={currentOrder} onStatusUpdate={() => { fetchCurrentOrder(); fetchProfile(); }} />
                     <RiderOrderMap order={currentOrder} />
                 </div>
             )}

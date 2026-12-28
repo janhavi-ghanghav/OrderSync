@@ -22,6 +22,8 @@ const OrderSuccess = () => {
       try {
         await axios.post(`${utilsService}/api/payment/stripe/verify`, { sessionId }, {headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }});
         await fetchCart();
+        // The server empties the cart a moment after payment, so check again
+        setTimeout(fetchCart, 3000);
         setVerified(true);
       } catch (error) {
         toast.error("Stripe payment verification failed.");
